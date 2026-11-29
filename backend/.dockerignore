@@ -1,0 +1,20 @@
+# Local virtual environments (Windows binaries — never belong in a Linux image)
+.venv/
+venv/
+
+# Python caches and tool artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runtime data
+db.sqlite3
+staticfiles/
+media/
+
+# Secrets (defense in depth — .env lives in repo root, outside the build context)
+.env
+.env.*
