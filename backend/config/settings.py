@@ -24,10 +24,9 @@ env_file = REPO_ROOT / ".env"
 if env_file.is_file():
     environ.Env.read_env(env_file)
 
-SECRET_KEY = env(
-    "DJANGO_SECRET_KEY",
-    default="django-insecure-local-dev-key-change-in-production",
-)
+# Required, no fallback: a missing key must fail loudly instead of silently
+# signing sessions with a publicly known value.
+SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list(
@@ -81,17 +80,11 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-if env("DATABASE_URL", default=""):
-    DATABASES = {
-        "default": env.db("DATABASE_URL"),
-    }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
-    }
+# Required, PostgreSQL only: no SQLite fallback, so tests and dev
+# always run against the same database engine as production.
+DATABASES = {
+    "default": env.db("DATABASE_URL"),
+}
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -136,6 +129,14 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
     ],
+    # Secure by default: every endpoint requires login unless the view
+    # explicitly opts out with permission_classes = [AllowAny].
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    # Applies to list endpoints built on generic views (catalog, my drafts).
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
